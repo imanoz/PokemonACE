@@ -28,7 +28,6 @@ ld   [hl], e             ; wmenulist address us loaded into wListPointer
 inc  hl
 ld   [hl], d
 ld   a, $56              ; 1F items id has a small name = quicker code execution without graphical glitches
-
 ld   b, listitems        ; how many options will be loaded
 
 buildloop:               ; builds item list
@@ -132,15 +131,14 @@ ld   c, a                ; wListScrollOffset
 ; loop that overwrites list names
 ld   b, $04              ; 4 lines to be replaced
 
-.loopline  
+.loopline
 push de                  ; saves wNameBuffer
-push hl                  ; saves initial tile for later
 ld   a, c                ; wListScrollOffset
 ld   [wTrainerClass], a
-
 cp   a, 48               ; if list ended, skip loading names
 jr   nc, .endloop
 cp   a, 25               ; replace name 25 with rival's
+push bc                  ; b: lines remaining, c: wListScrollOffset
 jr   z, .rival
 and  a, %11111110        ; combines 42 and 43 by clearing bit 0
 cp   a, 42               ; replace name 42 or 43 with rival's
@@ -149,26 +147,20 @@ jr   nz, .aftercheck
 .rival
 ld   de, wRivalName
 jr   .loopletter
+
 .aftercheck
-push bc                  ; b: lines remaining, c: wListScrollOffset
-call GetTrainerName      ; other registers are the same
-pop  bc
-pop  hl                  ; initial tile
-pop  de                  ; wNameBuffer
-push de
 push hl                  ; saves initial tile for later
+push de                  ; saves wNameBuffer
+call GetTrainerName      ; other registers are the same
+pop  de                  ; wNameBuffer
+pop  hl                  ; initial tile
 
 ; fetches text replacement
 .loopletter
-ld   a, [de]
-inc  de
-cp   a, $50              ; if @
-jr   z, .endloop         ; stops execution without writing char
-ld   [hli], a            ; else write char and repeat
-jr   .loopletter
+call PlaceString
+pop  bc
 
 .endloop
-pop  hl                  ; restores first tile
 ld   de, $0028           ; tiles to be added
 add  hl, de              ; calculates next line
 pop  de                  ; restores wNameBuffer address
@@ -180,7 +172,7 @@ endjp:
 jp   DisplayListMenuIDLoop+6
 
 wmenulist:
-db listitems
+db   listitems
 
 .end
 ENDL
